@@ -2,23 +2,42 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Cabine de Fotos</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+  <!-- Formas orgânicas decorativas ao redor do app (não interferem nos cliques) -->
+  <div class="organic" aria-hidden="true">
+    <svg class="o1" viewBox="0 0 100 100"><path class="terra" d="M50 5 C80 0 100 30 95 60 C90 90 60 100 35 95 C10 90 0 60 10 35 C15 15 30 8 50 5 Z"/></svg>
+    <svg class="o2" viewBox="0 0 100 100"><path class="sage" d="M50 5 C85 30 85 70 50 95 C15 70 15 30 50 5 Z"/></svg>
+    <svg class="o3" viewBox="0 0 100 100"><path class="sage" d="M50 5 C80 0 100 30 95 60 C90 90 60 100 35 95 C10 90 0 60 10 35 C15 15 30 8 50 5 Z"/></svg>
+    <svg class="o4" viewBox="0 0 100 100"><path class="terra" d="M50 5 C85 30 85 70 50 95 C15 70 15 30 50 5 Z"/></svg>
+    <svg class="o5" viewBox="0 0 100 100"><circle class="sage" cx="50" cy="50" r="46"/></svg>
+    <svg class="o6" viewBox="0 0 100 100"><circle class="terra" cx="50" cy="50" r="46"/></svg>
+  </div>
+
   <header>
-    <h1> Cabine de Fotos</h1>
+    <h1>Cabine de Fotos</h1>
   </header>
 
   <main>
     <section class="camera-box">
       <video id="video" autoplay playsinline muted></video>
       <div id="countdown" class="countdown"></div>
+      <p id="shotLabel" class="shot-label"></p>
     </section>
 
     <section class="controls">
+      <label>
+        Formato:
+        <select id="layout">
+          <option value="polaroid">Polaroid</option>
+          <option value="tira">Tira de 3 fotos</option>
+        </select>
+      </label>
+
       <label>
         Tema:
         <select id="season">
@@ -26,42 +45,185 @@
           <option value="anonovo">Ano Novo</option>
           <option value="aniversario">Aniversário</option>
           <option value="casamento">Casamento</option>
+          <option value="normal">Normal</option>
+        </select>
+      </label>
+
+      <label>
+        Fotos por folha:
+        <select id="perPage">
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="8">8</option>
+          <option value="9">9</option>
+          <option value="10">10</option>
         </select>
       </label>
 
       <button id="btnPhoto">Tirar foto</button>
+      <button id="btnUpload">Adicionar da galeria</button>
+      <input id="fileInput" type="file" accept="image/*" multiple hidden>
       <button id="btnPdf" disabled>Gerar PDF</button>
       <button id="btnClear" disabled>Limpar</button>
     </section>
 
+    <!-- Prévia das 3 fotos da tira (aparece só no formato Tira) -->
+    <section id="stripPreview" class="strip-preview"></section>
+
     <section id="gallery" class="gallery"></section>
   </main>
 
-  <canvas id="canvas" hidden></canvas>
-
-  // jsPDF: gera o PDF
+  <!-- jsPDF: gera o PDF direto no navegador, sem servidor -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script>
     const video = document.getElementById('video');
     const gallery = document.getElementById('gallery');
+    const layoutSel = document.getElementById('layout');
     const seasonSel = document.getElementById('season');
+    const perPageSel = document.getElementById('perPage');
     const countdownEl = document.getElementById('countdown');
+    const shotLabel = document.getElementById('shotLabel');
+    const stripPreview = document.getElementById('stripPreview');
     const btnPhoto = document.getElementById('btnPhoto');
+    const btnUpload = document.getElementById('btnUpload');
+    const fileInput = document.getElementById('fileInput');
     const btnPdf = document.getElementById('btnPdf');
     const btnClear = document.getElementById('btnClear');
 
-    // Cores e textos de cada tema sazonal
+    // ---------- Temas ----------
+    // paper: cor do papel | stripBg: fundo da tira
+    // decor(g, W, H, k): desenha a decoração e o texto (k = escala: 1 na Polaroid, 0.6 na tira)
     const THEMES = {
-      natal:       { paper: '#fff8f0', accent: '#c0392b', text: 'Feliz Natal' },
-      anonovo:     { paper: '#fdf6e3', accent: '#b8860b', text: 'Feliz Ano Novo' },
-      halloween:   { paper: '#fff3e0', accent: '#e67e22', text: 'Happy Halloween' },
-      aniversario: { paper: '#fff0f6', accent: '#e84393', text: 'Feliz aniversário' },
-      casamento:   { paper: '#fffdf7', accent: '#7f8c8d', text: 'Felicidades' }
+      natal: {
+        paper: '#fff8f0',
+        stripBg: '#d9d9d9',
+        decor(g, W, H, k) {
+          // Faixas vermelhas e verdes no topo
+          for (let i = 0; i < W; i += 40) {
+            g.fillStyle = (i / 40) % 2 ? '#c0392b' : '#1e7a4c';
+            g.fillRect(i, 0, 40, 60);
+          }
+          // Base verde com flocos de neve (posições fixas)
+          g.fillStyle = '#1e7a4c';
+          g.fillRect(0, H - 280, W, 280);
+          g.fillStyle = '#ffffff';
+          for (let i = 0; i < 40; i++) {
+            g.beginPath();
+            g.arc((i * 73) % W, H - 265 + ((i * 47) % 240), 4 + (i % 4), 0, Math.PI * 2);
+            g.fill();
+          }
+          // Texto
+          g.fillStyle = '#ffffff';
+          g.font = `bold ${72 * k}px Georgia, serif`;
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText('Feliz Natal', W / 2, H - 140);
+        }
+      },
+
+      anonovo: {
+        paper: '#ffffff',
+        stripBg: '#d9d9d9',
+        decor(g, W, H, k) {
+          // Moldura dourada
+          g.strokeStyle = '#d4af37';
+          g.lineWidth = 16 * k + 4;
+          g.strokeRect(8, 8, W - 16, H - 16);
+          // Confete dourado no topo (posições fixas)
+          for (let i = 0; i < 60; i++) {
+            g.fillStyle = i % 2 ? '#d4af37' : '#ffd766';
+            g.beginPath();
+            g.arc((i * 37) % W, (i * 23) % 60, 3 + (i % 3), 0, Math.PI * 2);
+            g.fill();
+          }
+          // Textos
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillStyle = '#8a6d1d';
+          g.font = `bold ${64 * k}px Georgia, serif`;
+          g.fillText('Feliz Ano Novo', W / 2, H - 210);
+          g.fillStyle = '#d4af37';
+          g.font = `bold ${96 * k}px Georgia, serif`;
+          g.fillText('2027', W / 2, H - 100);
+        }
+      },
+
+      aniversario: {
+        paper: '#ffffff',
+        stripBg: '#d9d9d9',
+        decor(g, W, H, k) {
+          // Confete rosa e dourado no topo
+          for (let i = 0; i < 50; i++) {
+            g.fillStyle = i % 2 ? '#d4af37' : '#f5d76e';
+            g.beginPath();
+            g.arc((i * 41) % W, (i * 19) % 60, 3 + (i % 3), 0, Math.PI * 2);
+            g.fill();
+          }
+          // Texto estilo "Happy Birthday"
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillStyle = '#111111';
+          g.font = `italic bold ${80 * k}px "Brush Script MT", cursive`;
+          g.fillText('Happy Birthday!', W / 2 - 40 * k, H - 160);
+          // Coração
+          g.font = `bold ${110 * k}px sans-serif`;
+          g.fillStyle = '#e84393';
+          g.fillText('♥', W - 150 * k, H - 140);
+        }
+      },
+
+      casamento: {
+        paper: '#fffdf7',
+        stripBg: '#d9d9d9',
+        decor(g, W, H, k) {
+          // Filete cinza fino na borda
+          g.strokeStyle = '#b0b0b0';
+          g.lineWidth = 4;
+          g.strokeRect(20, 20, W - 40, H - 40);
+          // Texto
+          g.fillStyle = '#5d6d7e';
+          g.font = `italic ${70 * k}px Georgia, serif`;
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText('Felicidades', W / 2, H - 140);
+        }
+      },
+
+      normal: {
+        paper: '#ffffff',
+        stripBg: '#ffffff',
+        decor(g, W, H, k) {
+          // Sem texto nem decoração, só uma borda cinza para
+          // separar a foto do fundo branco do site e da folha A4
+          const lw = Math.max(6, 12 * k);
+          g.strokeStyle = '#b9b2a7';
+          g.lineWidth = lw;
+          g.strokeRect(lw / 2, lw / 2, W - lw, H - lw);
+        }
+      }
     };
 
-    let polaroids = []; // lista de imagens (dataURL) já montadas
+    // Lista de itens prontos: { type: 'polaroid' | 'strip', src: dataURL }
+    let polaroids = [];
+    // Fotos da tira em andamento (canvas de 800x800)
+    const shots = [];
 
-    // 1. Liga a câmera frontal
+    // ---------- Utilidades ----------
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    function setBusy(busy) {
+      btnPhoto.disabled = busy;
+      btnUpload.disabled = busy;
+      layoutSel.disabled = busy;
+      seasonSel.disabled = busy;
+      perPageSel.disabled = busy;
+    }
+
+    // ---------- Câmera ----------
     async function startCamera() {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -74,80 +236,187 @@
       }
     }
 
-    // 2. Contagem regressiva e captura
-    function countdownThenCapture() {
-      let n = 3;
-      btnPhoto.disabled = true;
-      countdownEl.textContent = n;
-
-      const timer = setInterval(() => {
-        n--;
-        if (n > 0) {
-          countdownEl.textContent = n;
-        } else {
-          clearInterval(timer);
-          countdownEl.textContent = '';
-          takePhoto();
-          btnPhoto.disabled = false;
-        }
-      }, 1000);
-    }
-
-    // Recorta o quadrado central do vídeo e espelha, igual ao que a pessoa vê
-    function takePhoto() {
+    // Recorta o quadrado central do vídeo, espelhado como a pessoa vê
+    function captureSquare() {
       const size = Math.min(video.videoWidth, video.videoHeight);
       const sx = (video.videoWidth - size) / 2;
       const sy = (video.videoHeight - size) / 2;
 
-      const photoCanvas = document.createElement('canvas');
-      photoCanvas.width = 800;
-      photoCanvas.height = 800;
-      const pctx = photoCanvas.getContext('2d');
-
-      pctx.translate(800, 0);
-      pctx.scale(-1, 1);
-      pctx.drawImage(video, sx, sy, size, size, 0, 0, 800, 800);
-
-      const theme = THEMES[seasonSel.value];
-      polaroids.push(makePolaroid(photoCanvas, theme));
-      renderGallery();
+      const c = document.createElement('canvas');
+      c.width = 800;
+      c.height = 800;
+      const g = c.getContext('2d');
+      g.translate(800, 0);
+      g.scale(-1, 1);
+      g.drawImage(video, sx, sy, size, size, 0, 0, 800, 800);
+      return c;
     }
 
-    // 3. Monta o visual Polaroid: foto + faixa de texto com a cor do tema
-    function makePolaroid(photoCanvas, theme) {
-      const W = 1000, H = 1200, pad = 80;
+    // Recorta o quadrado central de uma foto da galeria (sem espelhar)
+    function squareFromImage(img) {
+      const size = Math.min(img.naturalWidth, img.naturalHeight);
+      const sx = (img.naturalWidth - size) / 2;
+      const sy = (img.naturalHeight - size) / 2;
+
+      const c = document.createElement('canvas');
+      c.width = 800;
+      c.height = 800;
+      c.getContext('2d').drawImage(img, sx, sy, size, size, 0, 0, 800, 800);
+      return c;
+    }
+
+    function loadImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Arquivo inválido')); };
+        img.src = url;
+      });
+    }
+
+    // Contagem regressiva de n segundos
+    async function countdown(n) {
+      for (let i = n; i > 0; i--) {
+        countdownEl.textContent = i;
+        await wait(1000);
+      }
+      countdownEl.textContent = '';
+    }
+
+    // ---------- Montagem ----------
+    // Polaroid 1000x1200: foto 840x840 no centro
+    function composePolaroid(photo, theme) {
+      const W = 1000, H = 1200;
       const c = document.createElement('canvas');
       c.width = W;
       c.height = H;
       const g = c.getContext('2d');
 
-      // Papel
       g.fillStyle = theme.paper;
       g.fillRect(0, 0, W, H);
+      g.drawImage(photo, 80, 80, 840, 840);
+      theme.decor(g, W, H, 1);
 
-      // Foto
-      g.drawImage(photoCanvas, pad, pad, W - pad * 2, W - pad * 2);
-
-      // Texto do tema
-      g.fillStyle = theme.accent;
-      g.font = 'bold 60px sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(theme.text, W / 2, pad + (W - pad * 2) + (H - pad - (W - pad * 2)) / 2 + 20);
-
-      return c.toDataURL('image/jpeg', 0.92);
+      return { type: 'polaroid', src: c.toDataURL('image/jpeg', 0.92) };
     }
 
-    // 4. Mostra as fotos já tiradas
+    // Tira 600x2000: 3 fotos 520x520 empilhadas
+    function composeStrip(photos, theme) {
+      const W = 600, H = 2000;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const g = c.getContext('2d');
+
+      g.fillStyle = theme.stripBg;
+      g.fillRect(0, 0, W, H);
+
+      photos.forEach((photo, i) => {
+        g.drawImage(photo, 40, 80 + i * 560, 520, 520);
+      });
+
+      theme.decor(g, W, H, 0.6);
+
+      return { type: 'strip', src: c.toDataURL('image/jpeg', 0.92) };
+    }
+
+    // ---------- Adiciona uma foto já pronta (câmera ou galeria) ----------
+    // Na Polaroid vira um item na hora. Na tira, junta até 3 fotos.
+    function addShot(square) {
+      const theme = THEMES[seasonSel.value];
+      if (layoutSel.value === 'tira') {
+        shots.push(square);
+        if (shots.length === 3) {
+          polaroids.push(composeStrip(shots, theme));
+          shots.length = 0;
+        }
+        renderSlots();
+      } else {
+        polaroids.push(composePolaroid(square, theme));
+      }
+    }
+
+    // ---------- Tirar foto pela câmera ----------
+    async function onTakePhoto() {
+      const tira = layoutSel.value === 'tira';
+      setBusy(true);
+
+      if (tira) {
+        // Completa a tira até 3 fotos (aproveita as que já foram enviadas da galeria)
+        for (let k = shots.length; k < 3; k++) {
+          shotLabel.textContent = `Foto ${k + 1} de 3`;
+          await countdown(3);
+          shots.push(captureSquare());
+          renderSlots();
+        }
+        shotLabel.textContent = '';
+        const theme = THEMES[seasonSel.value];
+        polaroids.push(composeStrip(shots, theme));
+        shots.length = 0;
+        renderSlots();
+      } else {
+        await countdown(3);
+        addShot(captureSquare());
+      }
+
+      setBusy(false);
+      renderGallery();
+    }
+
+    // ---------- Adicionar fotos da galeria do celular/computador ----------
+    async function onFilesChosen(e) {
+      const files = [...e.target.files];
+      e.target.value = ''; // permite escolher o mesmo arquivo de novo depois
+      if (!files.length) return;
+
+      setBusy(true);
+      for (const file of files) {
+        try {
+          const img = await loadImageFile(file);
+          addShot(squareFromImage(img));
+        } catch (err) {
+          console.warn('Arquivo ignorado:', file.name);
+        }
+      }
+      setBusy(false);
+      renderGallery();
+    }
+
+    // ---------- Prévia da tira (3 slots) ----------
+    function renderSlots() {
+      stripPreview.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+        if (shots[i]) {
+          const img = document.createElement('img');
+          img.src = shots[i].toDataURL('image/jpeg', 0.8);
+          slot.appendChild(img);
+        } else {
+          slot.textContent = '×';
+        }
+        stripPreview.appendChild(slot);
+      }
+    }
+
+    function updateLayoutUI() {
+      const tira = layoutSel.value === 'tira';
+      stripPreview.classList.toggle('show', tira);
+      btnPhoto.textContent = tira ? 'Tirar 3 fotos' : 'Tirar foto';
+      renderSlots();
+    }
+
+    // ---------- Galeria ----------
     function renderGallery() {
       gallery.innerHTML = '';
-      polaroids.forEach((src, i) => {
+      polaroids.forEach((item, i) => {
         const wrap = document.createElement('div');
-        wrap.className = 'thumb';
+        wrap.className = 'thumb ' + item.type;
 
         const img = document.createElement('img');
-        img.src = src;
-        img.alt = 'Polaroid ' + (i + 1);
+        img.src = item.src;
+        img.alt = (item.type === 'strip' ? 'Tira ' : 'Polaroid ') + (i + 1);
 
         const del = document.createElement('button');
         del.textContent = '×';
@@ -167,36 +436,111 @@
       btnClear.disabled = !hasPhotos;
     }
 
-    // 5. Gera o PDF com 2 Polaroids por página A4, prontas para imprimir
+    // ---------- PDF ----------
+    // Cada folha tem "perPage" unidades. Polaroid = 1 unidade, tira = 3 unidades.
+    // A tira ocupa uma coluna inteira (3 linhas), por isso fica bem maior.
+    function pdfGridFor(perPage) {
+      return { cols: Math.ceil(perPage / 3), rows: 3 };
+    }
+
+    // Distribui as fotos nas folhas
+    function paginate(items, perPage) {
+      const { cols, rows } = pdfGridFor(perPage);
+      const totalCells = cols * rows;
+      const pages = [];
+      let page = null;
+
+      items.forEach((item) => {
+        const units = item.type === 'strip' ? 3 : 1;
+
+        // Nova folha se não couber nas unidades
+        if (!page || page.units + units > perPage) {
+          page = { units: 0, cursor: 0, placed: [] };
+          pages.push(page);
+        }
+
+        // Tira precisa começar no início de uma coluna
+        let cursor = page.cursor;
+        if (item.type === 'strip' && cursor % rows !== 0) {
+          cursor = Math.ceil(cursor / rows) * rows;
+        }
+
+        // Nova folha se não couber nas células restantes
+        if (cursor + units > totalCells) {
+          page = { units: 0, cursor: 0, placed: [] };
+          pages.push(page);
+          cursor = 0;
+        }
+
+        page.placed.push({ item, cursor, span: units });
+        page.cursor = cursor + units;
+        page.units += units;
+      });
+
+      return { pages, cols, rows };
+    }
+
     function generatePdf() {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-      const imgW = 100;  // largura em mm
-      const imgH = 120;  // altura em mm (proporção 1000x1200)
-      const x = (210 - imgW) / 2;
-      const positions = [20, 160];
+      const perPage = parseInt(perPageSel.value, 10);
+      const { pages, cols, rows } = paginate(polaroids, perPage);
 
-      polaroids.forEach((src, i) => {
-        if (i > 0 && i % 2 === 0) doc.addPage();
-        const y = positions[i % 2];
-        doc.addImage(src, 'JPEG', x, y, imgW, imgH);
+      const PAGE_W = 210, PAGE_H = 297, M = 10, GAP = 5;
+      const cellW = (PAGE_W - 2 * M - (cols - 1) * GAP) / cols;
+      const cellH = (PAGE_H - 2 * M - (rows - 1) * GAP) / rows;
+
+      pages.forEach((page, pi) => {
+        if (pi > 0) doc.addPage();
+
+        page.placed.forEach(({ item, cursor, span }) => {
+          const col = Math.floor(cursor / rows);
+          const row = cursor % rows;
+
+          // Área ocupada pela foto: 1 célula (Polaroid) ou 3 células (tira)
+          const x0 = M + col * (cellW + GAP);
+          const y0 = M + row * (cellH + GAP);
+          const boxW = cellW;
+          const boxH = span * cellH + (span - 1) * GAP;
+
+          // Encaixa na área sem distorcer
+          const ratio = item.type === 'strip' ? 600 / 2000 : 1000 / 1200;
+          let w = boxW;
+          let h = w / ratio;
+          if (h > boxH) {
+            h = boxH;
+            w = h * ratio;
+          }
+
+          const x = x0 + (boxW - w) / 2;
+          const y = y0 + (boxH - h) / 2;
+          doc.addImage(item.src, 'JPEG', x, y, w, h);
+        });
       });
 
-      doc.save('polaroids.pdf');
+      doc.save('fotos-cabine.pdf');
     }
 
     function clearAll() {
       if (confirm('Apagar todas as fotos desta sessão?')) {
         polaroids = [];
+        shots.length = 0;
+        shotLabel.textContent = '';
+        renderSlots();
         renderGallery();
       }
     }
 
-    btnPhoto.addEventListener('click', countdownThenCapture);
+    // ---------- Eventos ----------
+    layoutSel.addEventListener('change', updateLayoutUI);
+    btnPhoto.addEventListener('click', onTakePhoto);
+    btnUpload.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', onFilesChosen);
     btnPdf.addEventListener('click', generatePdf);
     btnClear.addEventListener('click', clearAll);
 
+    updateLayoutUI();
     startCamera();
   </script>
 </body>
