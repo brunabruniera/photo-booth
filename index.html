@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cabine de Fotos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1> Cabine de Fotos</h1>
+  </header>
+
+  <main>
+    <section class="camera-box">
+      <video id="video" autoplay playsinline muted></video>
+      <div id="countdown" class="countdown"></div>
+    </section>
+
+    <section class="controls">
+      <label>
+        Tema:
+        <select id="season">
+          <option value="natal">Natal</option>
+          <option value="anonovo">Ano Novo</option>
+          <option value="aniversario">Aniversário</option>
+          <option value="casamento">Casamento</option>
+        </select>
+      </label>
+
+      <button id="btnPhoto">Tirar foto</button>
+      <button id="btnPdf" disabled>Gerar PDF</button>
+      <button id="btnClear" disabled>Limpar</button>
+    </section>
+
+    <section id="gallery" class="gallery"></section>
+  </main>
+
+  <canvas id="canvas" hidden></canvas>
+
+  // jsPDF: gera o PDF
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    const video = document.getElementById('video');
+    const gallery = document.getElementById('gallery');
+    const seasonSel = document.getElementById('season');
+    const countdownEl = document.getElementById('countdown');
+    const btnPhoto = document.getElementById('btnPhoto');
+    const btnPdf = document.getElementById('btnPdf');
+    const btnClear = document.getElementById('btnClear');
+
+    // Cores e textos de cada tema sazonal
+    const THEMES = {
+      natal:       { paper: '#fff8f0', accent: '#c0392b', text: 'Feliz Natal' },
+      anonovo:     { paper: '#fdf6e3', accent: '#b8860b', text: 'Feliz Ano Novo' },
+      halloween:   { paper: '#fff3e0', accent: '#e67e22', text: 'Happy Halloween' },
+      aniversario: { paper: '#fff0f6', accent: '#e84393', text: 'Feliz aniversário' },
+      casamento:   { paper: '#fffdf7', accent: '#7f8c8d', text: 'Felicidades' }
+    };
+
+    let polaroids = []; // lista de imagens (dataURL) já montadas
+
+    // 1. Liga a câmera frontal
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user' },
+          audio: false
+        });
+        video.srcObject = stream;
+      } catch (err) {
+        alert('Não consegui acessar a câmera. Verifique a permissão do navegador e se o site está em HTTPS.');
+      }
+    }
+
+    // 2. Contagem regressiva e captura
+    function countdownThenCapture() {
+      let n = 3;
+      btnPhoto.disabled = true;
+      countdownEl.textContent = n;
+
+      const timer = setInterval(() => {
+        n--;
+        if (n > 0) {
+          countdownEl.textContent = n;
+        } else {
+          clearInterval(timer);
+          countdownEl.textContent = '';
+          takePhoto();
+          btnPhoto.disabled = false;
+        }
+      }, 1000);
+    }
+
+    // Recorta o quadrado central do vídeo e espelha, igual ao que a pessoa vê
+    function takePhoto() {
+      const size = Math.min(video.videoWidth, video.videoHeight);
+      const sx = (video.videoWidth - size) / 2;
+      const sy = (video.videoHeight - size) / 2;
+
+      const photoCanvas = document.createElement('canvas');
+      photoCanvas.width = 800;
+      photoCanvas.height = 800;
+      const pctx = photoCanvas.getContext('2d');
+
+      pctx.translate(800, 0);
+      pctx.scale(-1, 1);
+      pctx.drawImage(video, sx, sy, size, size, 0, 0, 800, 800);
+
+      const theme = THEMES[seasonSel.value];
+      polaroids.push(makePolaroid(photoCanvas, theme));
+      renderGallery();
+    }
+
+    // 3. Monta o visual Polaroid: foto + faixa de texto com a cor do tema
+    function makePolaroid(photoCanvas, theme) {
+      const W = 1000, H = 1200, pad = 80;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const g = c.getContext('2d');
+
+      // Papel
+      g.fillStyle = theme.paper;
+      g.fillRect(0, 0, W, H);
+
+      // Foto
+      g.drawImage(photoCanvas, pad, pad, W - pad * 2, W - pad * 2);
+
+      // Texto do tema
+      g.fillStyle = theme.accent;
+      g.font = 'bold 60px sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(theme.text, W / 2, pad + (W - pad * 2) + (H - pad - (W - pad * 2)) / 2 + 20);
+
+      return c.toDataURL('image/jpeg', 0.92);
+    }
+
+    // 4. Mostra as fotos já tiradas
+    function renderGallery() {
+      gallery.innerHTML = '';
+      polaroids.forEach((src, i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'thumb';
+
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = 'Polaroid ' + (i + 1);
+
+        const del = document.createElement('button');
+        del.textContent = '×';
+        del.title = 'Remover';
+        del.onclick = () => {
+          polaroids.splice(i, 1);
+          renderGallery();
+        };
+
+        wrap.appendChild(img);
+        wrap.appendChild(del);
+        gallery.appendChild(wrap);
+      });
+
+      const hasPhotos = polaroids.length > 0;
+      btnPdf.disabled = !hasPhotos;
+      btnClear.disabled = !hasPhotos;
+    }
+
+    // 5. Gera o PDF com 2 Polaroids por página A4, prontas para imprimir
+    function generatePdf() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      const imgW = 100;  // largura em mm
+      const imgH = 120;  // altura em mm (proporção 1000x1200)
+      const x = (210 - imgW) / 2;
+      const positions = [20, 160];
+
+      polaroids.forEach((src, i) => {
+        if (i > 0 && i % 2 === 0) doc.addPage();
+        const y = positions[i % 2];
+        doc.addImage(src, 'JPEG', x, y, imgW, imgH);
+      });
+
+      doc.save('polaroids.pdf');
+    }
+
+    function clearAll() {
+      if (confirm('Apagar todas as fotos desta sessão?')) {
+        polaroids = [];
+        renderGallery();
+      }
+    }
+
+    btnPhoto.addEventListener('click', countdownThenCapture);
+    btnPdf.addEventListener('click', generatePdf);
+    btnClear.addEventListener('click', clearAll);
+
+    startCamera();
+  </script>
+</body>
+</html>

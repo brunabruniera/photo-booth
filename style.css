@@ -1,0 +1,266 @@
+
+/* ==========================================================
+   Cabine de Fotos: estilo
+   Cores fáceis de trocar nas variáveis abaixo
+   ========================================================== */
+ 
+:root {
+  --bg: #0f0f12;
+  --surface: #1a1a20;
+  --surface-2: #23232b;
+  --text: #f4f4f6;
+  --muted: #9a9aa6;
+  --accent: #ff4f79;
+  --accent-2: #ffb36b;
+  --radius: 16px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+ 
+* {
+  box-sizing: border-box;
+}
+ 
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at top, #2a1d3a 0%, transparent 55%),
+    var(--bg);
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+}
+ 
+/* ---------- Cabeçalho ---------- */
+ 
+header {
+  padding: 28px 16px 8px;
+}
+ 
+h1 {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+ 
+/* ---------- Área principal ---------- */
+ 
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 16px 48px;
+}
+ 
+/* ---------- Câmera ---------- */
+ 
+.camera-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #000;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+ 
+#video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* espelha a visualização, como um espelho */
+  display: block;
+}
+ 
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(5rem, 25vw, 8rem);
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  animation: pop 0.4s ease;
+}
+ 
+@keyframes pop {
+  from { transform: scale(1.4); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+ 
+/* ---------- Controles ---------- */
+ 
+.controls {
+  margin: 20px 0 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+}
+ 
+.controls label {
+  color: var(--muted);
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+ 
+select,
+button {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 12px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease, opacity 0.2s ease;
+}
+ 
+select {
+  padding-right: 36px;
+}
+ 
+select:focus,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+ 
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #2c2c36;
+}
+ 
+button:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+ 
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+ 
+/* Botão principal */
+#btnPhoto {
+  background: linear-gradient(135deg, var(--accent), #ff7a59);
+  border: none;
+  color: #fff;
+  font-weight: 700;
+  padding: 14px 32px;
+  box-shadow: 0 8px 20px rgba(255, 79, 121, 0.35);
+}
+ 
+#btnPhoto:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--accent), #ff7a59);
+  box-shadow: 0 10px 26px rgba(255, 79, 121, 0.5);
+}
+ 
+#btnPdf {
+  font-weight: 600;
+}
+ 
+#btnClear {
+  color: var(--muted);
+}
+ 
+/* ---------- Galeria (Polaroids) ---------- */
+ 
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+}
+ 
+.gallery:empty::before {
+  content: "Suas fotos aparecem aqui";
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.95rem;
+  padding: 24px 0;
+}
+ 
+.thumb {
+  position: relative;
+  background: #fff;
+  padding: 6px;
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  transform: rotate(-1.5deg);
+  transition: transform 0.25s ease;
+}
+ 
+.thumb:nth-child(even) {
+  transform: rotate(1.5deg);
+}
+ 
+.thumb:hover {
+  transform: rotate(0) scale(1.03);
+}
+ 
+.thumb img {
+  width: 100%;
+  display: block;
+  border-radius: 2px;
+}
+ 
+.thumb button {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  line-height: 28px;
+  font-size: 1.1rem;
+  background: var(--accent);
+  border: 2px solid #fff;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+ 
+/* ---------- Telas pequenas ---------- */
+ 
+@media (max-width: 480px) {
+  h1 {
+    font-size: 1.5rem;
+  }
+ 
+  .controls {
+    flex-direction: column;
+  }
+ 
+  .controls > * {
+    width: 100%;
+    max-width: 280px;
+  }
+ 
+  .controls label {
+    justify-content: center;
+  }
+ 
+  select {
+    width: 100%;
+  }
+}
+ 
+/* Respeita quem prefere menos animação */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
