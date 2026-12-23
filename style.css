@@ -1,6 +1,7 @@
+
 /* ==========================================================
-   Cabine de Fotos
-   Paleta: 60% branco quebrado | 30% terracota | 10% verde-sálvia
+   CABINE DE FOTOS — RESPONSIVO
+   Paleta: branco quebrado | terracota | verde-sálvia
    ========================================================== */
 
 :root {
@@ -26,12 +27,24 @@
   box-sizing: border-box;
 }
 
+html {
+  width: 100%;
+  min-height: 100%;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
   position: relative;
-  overflow-x: hidden;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  overflow-x: clip;
+
+  font-family: system-ui, -apple-system, "Segoe UI",
+    Roboto, Arial, sans-serif;
+
   color: var(--text);
   background: var(--bg);
   text-align: center;
@@ -39,7 +52,7 @@ body {
   line-height: 1.5;
 }
 
-/* ---------- Formas orgânicas ao redor ---------- */
+/* ---------- Formas orgânicas ---------- */
 
 .organic {
   position: fixed;
@@ -52,6 +65,7 @@ body {
 .organic svg {
   position: absolute;
   display: block;
+  max-width: 100%;
 }
 
 .organic .sage {
@@ -62,12 +76,49 @@ body {
   fill: var(--accent);
 }
 
-.organic .o1 { width: 260px; top: -70px; left: -90px; opacity: 0.16; }
-.organic .o2 { width: 170px; top: 60px; right: -40px; opacity: 0.22; transform: rotate(28deg); }
-.organic .o3 { width: 320px; bottom: -130px; right: -110px; opacity: 0.14; }
-.organic .o4 { width: 150px; bottom: 70px; left: -30px; opacity: 0.2; transform: rotate(-32deg); }
-.organic .o5 { width: 46px; top: 42%; left: 5%; opacity: 0.28; }
-.organic .o6 { width: 28px; top: 22%; right: 7%; opacity: 0.25; }
+.organic .o1 {
+  width: 260px;
+  top: -70px;
+  left: -90px;
+  opacity: 0.16;
+}
+
+.organic .o2 {
+  width: 170px;
+  top: 60px;
+  right: -40px;
+  opacity: 0.22;
+  transform: rotate(28deg);
+}
+
+.organic .o3 {
+  width: 320px;
+  bottom: -130px;
+  right: -110px;
+  opacity: 0.14;
+}
+
+.organic .o4 {
+  width: 150px;
+  bottom: 70px;
+  left: -30px;
+  opacity: 0.2;
+  transform: rotate(-32deg);
+}
+
+.organic .o5 {
+  width: 46px;
+  top: 42%;
+  left: 5%;
+  opacity: 0.28;
+}
+
+.organic .o6 {
+  width: 28px;
+  top: 22%;
+  right: 7%;
+  opacity: 0.25;
+}
 
 header,
 main {
@@ -78,15 +129,16 @@ main {
 /* ---------- Cabeçalho ---------- */
 
 header {
-  padding: 32px 16px 4px;
+  padding: clamp(22px, 5vw, 38px) 16px 4px;
 }
 
 h1 {
   margin: 0;
-  font-size: 2rem;
+  font-size: clamp(1.55rem, 5vw, 2rem);
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--accent);
+  line-height: 1.2;
 }
 
 h1::after {
@@ -102,9 +154,10 @@ h1::after {
 /* ---------- Área principal ---------- */
 
 main {
-  max-width: 640px;
+  width: 100%;
+  max-width: 680px;
   margin: 0 auto;
-  padding: 16px 16px 56px;
+  padding: 18px clamp(12px, 4vw, 24px) 56px;
 }
 
 /* ---------- Câmera ---------- */
@@ -112,31 +165,36 @@ main {
 .camera-box {
   position: relative;
   width: 100%;
+  max-width: 100%;
   aspect-ratio: 1 / 1;
+
   background: var(--surface-2);
   border-radius: var(--radius);
   overflow: hidden;
   box-shadow: var(--shadow);
-  border: 6px solid var(--surface);
+  border: clamp(3px, 1vw, 6px) solid var(--surface);
 }
 
 #video {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scaleX(-1); /* espelha a visualização, como um espelho */
+  transform: scaleX(-1);
   display: block;
 }
 
 .countdown {
   position: absolute;
   inset: 0;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(5rem, 25vw, 8rem);
+
+  font-size: clamp(4rem, 20vw, 8rem);
   font-weight: 700;
   color: #fff;
+
   text-shadow: 0 4px 24px rgba(43, 38, 34, 0.45);
   pointer-events: none;
   animation: pop 0.4s ease;
@@ -144,29 +202,41 @@ main {
 
 .shot-label {
   position: absolute;
-  top: 14px;
+  top: clamp(10px, 3vw, 14px);
   left: 0;
   right: 0;
   margin: 0;
-  font-size: 0.95rem;
+  padding: 0 8px;
+
+  font-size: clamp(0.75rem, 3vw, 0.95rem);
   font-weight: 600;
   color: #fff;
+
   text-shadow: 0 2px 10px rgba(43, 38, 34, 0.5);
   pointer-events: none;
 }
 
 @keyframes pop {
-  from { transform: scale(1.3); opacity: 0; }
-  to   { transform: scale(1);   opacity: 1; }
+  from {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 /* ---------- Controles ---------- */
 
 .controls {
   margin: 22px 0 26px;
+
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
+
   justify-content: center;
   align-items: center;
 }
@@ -175,8 +245,10 @@ main {
   color: var(--muted);
   font-size: 0.9rem;
   font-weight: 500;
+
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
 }
 
@@ -185,23 +257,33 @@ button {
   font: inherit;
   font-size: 0.92rem;
   font-weight: 500;
+
   padding: 12px 20px;
+  min-height: 44px;
+
   border-radius: 999px;
   border: 1px solid var(--border);
+
   background: var(--surface);
   color: var(--text);
+
   cursor: pointer;
-  transition: transform 0.15s ease, background 0.2s ease, opacity 0.2s ease;
+
+  transition:
+    transform 0.15s ease,
+    background 0.2s ease,
+    opacity 0.2s ease;
 }
 
 select {
   padding-right: 36px;
+  max-width: 100%;
 }
 
 select:focus,
 button:focus-visible {
   outline: 2px solid var(--sage);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 button:hover:not(:disabled) {
@@ -210,7 +292,7 @@ button:hover:not(:disabled) {
 }
 
 button:active:not(:disabled) {
-  transform: translateY(0) scale(0.98);
+  transform: scale(0.98);
 }
 
 button:disabled,
@@ -219,13 +301,15 @@ select:disabled {
   cursor: not-allowed;
 }
 
-/* Botão principal: terracota */
+/* Botão principal */
+
 #btnPhoto {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
   font-weight: 600;
   padding: 14px 34px;
+
   box-shadow: 0 8px 18px rgba(179, 90, 60, 0.28);
 }
 
@@ -234,7 +318,8 @@ select:disabled {
   border-color: var(--accent-hover);
 }
 
-/* Gerar PDF: verde-sálvia */
+/* Botão PDF */
+
 #btnPdf {
   background: var(--sage);
   border-color: var(--sage);
@@ -256,9 +341,10 @@ select:disabled {
 
 .strip-preview {
   display: none;
-  width: min(240px, 70%);
+  width: min(240px, 85%);
   margin: 0 auto 28px;
   padding: 14px;
+
   background: #d9d9d9;
   border-radius: 14px;
   box-shadow: var(--shadow);
@@ -271,12 +357,16 @@ select:disabled {
 .slot {
   aspect-ratio: 4 / 3;
   margin-bottom: 10px;
+
   background: var(--surface);
   border-radius: 6px;
+
   display: flex;
   align-items: center;
   justify-content: center;
+
   overflow: hidden;
+
   font-size: 1.8rem;
   font-weight: 600;
   color: #111;
@@ -297,13 +387,18 @@ select:disabled {
 
 .gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 18px;
+
+  grid-template-columns:
+    repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+
+  gap: clamp(10px, 3vw, 18px);
+  width: 100%;
 }
 
 .gallery:empty::before {
   content: "Suas fotos aparecem aqui";
   grid-column: 1 / -1;
+
   color: var(--muted);
   font-size: 0.95rem;
   padding: 24px 0;
@@ -311,10 +406,14 @@ select:disabled {
 
 .thumb {
   position: relative;
+  min-width: 0;
+
   background: var(--surface);
   padding: 6px;
+
   border-radius: 6px;
   box-shadow: var(--shadow);
+
   transform: rotate(-1.5deg);
   transition: transform 0.25s ease;
 }
@@ -329,54 +428,110 @@ select:disabled {
 
 .thumb img {
   width: 100%;
+  height: auto;
   display: block;
   border-radius: 2px;
 }
 
-/* Tira: miniatura mais estreita, como o formato real */
+/* Miniaturas da tira */
+
 .thumb.strip img {
   max-width: 60%;
   margin: 0 auto;
 }
 
+/* Botão de excluir */
+
 .thumb button {
   position: absolute;
   top: -8px;
   right: -8px;
-  width: 30px;
-  height: 30px;
+
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+
   padding: 0;
   border-radius: 50%;
-  line-height: 28px;
+
+  line-height: 30px;
   font-size: 1.1rem;
+
   background: var(--accent);
   border: 2px solid var(--surface);
   color: #fff;
+
   box-shadow: 0 2px 8px rgba(43, 38, 34, 0.25);
 }
 
-/* ---------- Telas pequenas ---------- */
+/* ==========================================================
+   TABLETS
+   ========================================================== */
 
-@media (max-width: 480px) {
-  h1 {
-    font-size: 1.7rem;
+@media (min-width: 600px) {
+  main {
+    max-width: 720px;
+  }
+
+  .camera-box {
+    max-width: 620px;
+    margin: 0 auto;
+  }
+
+  .gallery {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+}
+
+/* ==========================================================
+   CELULARES
+   ========================================================== */
+
+@media (max-width: 600px) {
+  header {
+    padding-top: 26px;
+  }
+
+  main {
+    padding: 16px 14px 40px;
   }
 
   .controls {
     flex-direction: column;
+    align-items: stretch;
+    gap: 11px;
+    margin: 20px 0 24px;
   }
 
   .controls > * {
     width: 100%;
-    max-width: 280px;
+    max-width: 100%;
   }
 
   .controls label {
-    justify-content: center;
+    justify-content: space-between;
+    text-align: left;
+    flex-wrap: wrap;
   }
 
-  select {
+  select,
+  button {
     width: 100%;
+    min-height: 48px;
+  }
+
+  #btnPhoto {
+    min-height: 52px;
+    font-size: 1rem;
+  }
+
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .strip-preview {
+    width: min(220px, 80%);
   }
 
   .organic .o5,
@@ -385,10 +540,52 @@ select:disabled {
   }
 }
 
-/* Respeita quem prefere menos animação */
+/* ==========================================================
+   CELULARES PEQUENOS
+   ========================================================== */
+
+@media (max-width: 360px) {
+  h1 {
+    font-size: 1.45rem;
+  }
+
+  main {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .camera-box {
+    border-width: 3px;
+    border-radius: 14px;
+  }
+
+  .controls {
+    gap: 9px;
+  }
+
+  .gallery {
+    gap: 10px;
+  }
+
+  .thumb {
+    padding: 4px;
+  }
+
+  .countdown {
+    font-size: 4rem;
+  }
+}
+
+/* ==========================================================
+   ACESSIBILIDADE
+   ========================================================== */
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation: none !important;
     transition: none !important;
+    scroll-behavior: auto !important;
   }
 }
